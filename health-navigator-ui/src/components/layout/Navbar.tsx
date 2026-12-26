@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Menu, X, Stethoscope, Search, LogOut, LayoutDashboard, UserCircle2, ShieldCheck, Activity } from 'lucide-react';
+import { Menu, X, Stethoscope, Search, LogOut, LayoutDashboard, UserCircle2, ShieldCheck, Activity, Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ReviewPopup } from './ReviewPopup';
 import {
@@ -21,23 +21,27 @@ const navLinks = [
   { name: 'Support', path: '/support' },
 ];
 
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000';
+
+const resolveAssetUrl = (url?: string | null) => {
+  if (!url) return null;
+  if (url.startsWith('http')) return url;
+  return `${API_BASE}/${url}`;
+};
+
 export const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchHighlighted, setIsSearchHighlighted] = useState(false);
-  const [user, setUser] = useState<{ name?: string; email?: string; role?: string } | null>(null);
+  const [user, setUser] = useState<{ name?: string; email?: string; role?: string; image?: string } | null>(null);
   const [hospitalLogo, setHospitalLogo] = useState<string | null>(null);
+  const [userAvatar, setUserAvatar] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000';
-    const resolveAssetUrl = (url?: string) => {
-      if (!url) return null;
-      if (url.startsWith('http')) return url;
-      return `${API_BASE}/${url}`;
-    };
-
     const stored = localStorage.getItem('user');
     if (stored) {
       try { 
@@ -51,11 +55,16 @@ export const Navbar = () => {
             const parsedProfile = JSON.parse(profile);
             setHospitalLogo(resolveAssetUrl(parsedProfile.navbarIcon || parsedProfile.hospitalLogo));
           }
+          setUserAvatar(null);
+        } else {
+          // Users and doctors show their OWN uploaded image only
+          setUserAvatar(resolveAssetUrl(parsedUser.image));
         }
       } catch { setUser(null); }
     } else {
       setUser(null);
       setHospitalLogo(null);
+      setUserAvatar(null);
     }
 
     const handleHighlight = () => {
@@ -70,7 +79,37 @@ export const Navbar = () => {
   const handleLogout = () => {
     localStorage.removeItem('user');
     setUser(null);
+    setUserAvatar(null);
+    setHospitalLogo(null);
     navigate('/');
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    setUploadingAvatar(true);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${API_BASE}/api/auth/profile`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.msg || 'Upload failed');
+      // Persist this user's OWN updated image only
+      localStorage.setItem('user', JSON.stringify(data.user));
+      setUser(data.user);
+      setUserAvatar(resolveAssetUrl(data.user.image));
+    } catch (err: any) {
+      console.error('Avatar upload failed:', err.message);
+    } finally {
+      setUploadingAvatar(false);
+    }
   };
 
   const handleSearch = (e: React.FormEvent) => {
@@ -83,6 +122,7 @@ export const Navbar = () => {
 
   return (
     <>
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
       <nav className="sticky top-0 z-50 w-full bg-card/95 backdrop-blur-md">
         {/* ... existing nav content ... */}
         <div className="container mx-auto flex h-16 items-center justify-between px-4 md:h-20">
@@ -141,8 +181,8 @@ export const Navbar = () => {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold text-sm uppercase transition-opacity hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 overflow-hidden">
-                    {hospitalLogo ? (
-                      <img src={hospitalLogo} alt="Hospital logo" className="h-full w-full object-cover" />
+                    {(hospitalLogo || userAvatar) ? (
+                      <img src={(hospitalLogo || userAvatar) as string} alt="Profile" className="h-full w-full object-cover" />
                     ) : (
                       (user.name || user.email || 'U').charAt(0).toUpperCase()
                     )}
@@ -152,8 +192,8 @@ export const Navbar = () => {
                   {/* User info header */}
                   <div className="flex flex-col items-center gap-2 bg-muted/40 px-4 py-4 border-b border-border">
                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-lg uppercase overflow-hidden">
-                      {hospitalLogo ? (
-                        <img src={hospitalLogo} alt="Hospital logo" className="h-full w-full object-cover" />
+                      {(hospitalLogo || userAvatar) ? (
+                        <img src={(hospitalLogo || userAvatar) as string} alt="Profile" className="h-full w-full object-cover" />
                       ) : (
                         (user.name || user.email || 'U').charAt(0).toUpperCase()
                       )}
@@ -171,6 +211,18 @@ export const Navbar = () => {
                       <UserCircle2 className="h-4 w-4 text-muted-foreground" />
                       <span>My Profile</span>
                     </DropdownMenuItem>
+
+                    {/* Users and doctors can set their OWN icon image */}
+                    {(user.role === 'patient' || user.role === 'user' || user.role === 'doctor') && (
+                      <DropdownMenuItem
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={uploadingAvatar}
+                        className="gap-2 rounded-md px-3 py-2 cursor-pointer"
+                      >
+                        <Camera className="h-4 w-4 text-muted-foreground" />
+                        <span>{uploadingAvatar ? 'Uploading...' : 'Change Photo'}</span>
+                      </DropdownMenuItem>
+                    )}
                     
                     {/* Role-Specific Dashboard Links */}
                     {user.role === 'hospital' && (

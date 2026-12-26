@@ -1,125 +1,192 @@
 import { Link } from 'react-router-dom';
-import { MapPin, Star, ArrowRight, Ambulance, Building2 } from 'lucide-react';
+import {
+  MapPin,
+  Star,
+  ArrowRight,
+  Ambulance,
+  Building2,
+  Clock,
+  Check,
+  Stethoscope,
+  CalendarDays,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 interface HospitalCardProps {
   hospital: any;
 }
 
+// "08:00 - 20:00" jaisi hours string se current open/closed status nikalta hai
+const getOpenStatus = (hours?: string): boolean | null => {
+  if (!hours) return null;
+  const [openStr, closeStr] = hours.split('-').map((t) => t.trim());
+  const toMinutes = (t?: string) => {
+    if (!t) return null;
+    const match = t.match(/^(\d{1,2}):(\d{2})/);
+    if (!match) return null;
+    return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+  };
+  const open = toMinutes(openStr);
+  const close = toMinutes(closeStr);
+  if (open === null || close === null) return null;
+  const now = new Date();
+  const current = now.getHours() * 60 + now.getMinutes();
+  return current >= open && current <= close;
+};
 
 export const HospitalCard = ({ hospital }: HospitalCardProps) => {
+  const isOpen = getOpenStatus(hospital.hours);
+  const isClosed = isOpen === false;
+  const detailUrl = `/hospital-details?id=${hospital.id}`;
+  const specialties: string[] = Array.isArray(hospital.specialties) ? hospital.specialties : [];
+  // Defaults: agar user ne Branch / Ambulance / OPD set nahi kiya to fallback dikhate hain,
+  // set karne par actual value hi dikhegi. Branch ka default 0 hai.
+  const branchCount = Number(hospital.branchCount) > 0 ? Number(hospital.branchCount) : 0;
+  const hasAmbulance = !!hospital.ambulanceAvailable;
+  const hasOpd = Number(hospital.opdCharge) > 0;
+
   return (
-    <div className="group overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all duration-300 hover:shadow-md flex flex-col h-full">
+    <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
       {/* Image Section */}
-      <Link 
-        to={`/hospital-details?id=${hospital.id}`} 
-        className="relative w-full h-32 md:h-[150px] overflow-hidden shrink-0"
-      >
-        <img 
-          src={hospital.image || '/assets/hospital-1.jpg'} 
-          alt={hospital.name} 
+      <Link to={detailUrl} className="relative block h-28 w-full shrink-0 overflow-hidden sm:h-32">
+        <img
+          src={hospital.image || '/assets/hospital-1.jpg'}
+          alt={hospital.name}
           loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <div className="absolute top-2 right-2 md:top-2.5 md:right-2.5 bg-white/90 dark:bg-black/80 backdrop-blur-sm px-1.5 py-0.5 rounded-lg flex items-center gap-1 text-[10px] font-bold shadow-sm z-10">
-          <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
-          {hospital.rating}
-        </div>
+
+        {/* Verified Badge */}
+        <span className="absolute left-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[9px] font-bold text-white shadow-sm">
+          <Check className="h-3 w-3" strokeWidth={3} /> Verified
+        </span>
+
+        {/* Rating Badge */}
+        <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-foreground shadow-sm">
+          <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {hospital.rating}
+        </span>
+
+        {/* Distance Badge (only if distance is available) */}
+        {hospital.distance && (
+          <span className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-full bg-slate-900/85 px-2 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">
+            <MapPin className="h-3 w-3" /> {hospital.distance}
+          </span>
+        )}
       </Link>
 
       {/* Content Section */}
-      <div className="p-3 md:p-3.5 flex flex-col flex-1 min-w-0">
-        <div className="flex-1">
-          <Link to={`/hospital-details?id=${hospital.id}`} className="hover:text-primary transition-colors block">
-            <h3 className="text-sm md:text-base font-bold text-foreground line-clamp-1 mb-0.5">
-              {hospital.name}
-            </h3>
-          </Link>
-          
-          <div className="flex items-center gap-1 text-[10px] md:text-xs text-muted-foreground mb-2 md:mb-2.5">
-            <MapPin className="h-3 w-3 md:h-3.5 md:w-3.5 shrink-0 text-primary" /> 
-            <span className="truncate">{hospital.location}</span>
-          </div>
-          
-          {/* Healthcare Feature Tags - MOBILE ONLY (Compact & short words) */}
-          <div className="flex md:hidden flex-wrap gap-1 mb-2">
-            {hospital.govtSchemes?.length > 0 && (
-              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-100 text-[8px] sm:text-[9px] font-bold px-1.5 py-0">
-                🟢 Govt
-              </Badge>
-            )}
-            {hospital.insurance?.accepted && (
-              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 text-[8px] sm:text-[9px] font-bold px-1.5 py-0">
-                🔵 Insur
-              </Badge>
-            )}
-          </div>
+      <div className="flex flex-1 flex-col gap-1.5 p-2.5">
+        {/* Name */}
+        <Link to={detailUrl} className="block">
+          <h3 className="line-clamp-1 text-sm font-extrabold text-foreground transition-colors group-hover:text-primary">
+            {hospital.name}
+          </h3>
+        </Link>
 
-          {/* Healthcare Feature Tags - DESKTOP & TABLET ONLY */}
-          <div className="hidden md:flex flex-wrap gap-1.5 mb-2.5">
-            {hospital.govtSchemes?.length > 0 && (
-              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-100 text-[9px] font-bold px-1.5 py-0">
-                🟢 Govt Scheme
-              </Badge>
-            )}
-            {hospital.insurance?.accepted && (
-              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100 text-[9px] font-bold px-1.5 py-0">
-                🔵 Insurance
-              </Badge>
-            )}
-            {hospital.labDetails?.enabled && (
-              <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-100 text-[9px] font-bold px-1.5 py-0">
-                🧪 Lab
-              </Badge>
-            )}
-            {hospital.medicalStore?.enabled && (
-              <Badge variant="outline" className="bg-red-50 text-red-700 border-red-100 text-[9px] font-bold px-1.5 py-0">
-                💊 Medical
-              </Badge>
-            )}
-          </div>
+        {/* Location */}
+        <div className="flex items-center gap-1 text-[11px] font-medium text-foreground/80">
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+          <span className="truncate">{hospital.location}</span>
+        </div>
 
-          {/* Legacy Tags - DESKTOP & TABLET ONLY */}
-          <div className="hidden md:flex flex-wrap gap-1.5 mb-2.5">
-            {hospital.ambulanceAvailable && (
-              <Badge variant="outline" className="bg-red-50 text-red-600 border-red-100 text-[9px] uppercase font-bold tracking-wider px-1.5 py-0">
-                AMB
-              </Badge>
-            )}
-            {hospital.branchCount > 0 && (
-              <Badge variant="outline" className="bg-primary/5 text-primary border-primary/10 text-[9px] uppercase font-bold tracking-wider px-1.5 py-0">
-                {hospital.branchCount} Branches
-              </Badge>
-            )}
-          </div>
-
-          {/* Specialties - DESKTOP & TABLET ONLY */}
-          <div className="hidden md:flex flex-wrap gap-1 mb-3.5">
-            {hospital.specialties.slice(0, 2).map((spec: string, i: number) => (
-              <span key={i} className="text-[9px] bg-secondary text-secondary-foreground px-1.5 py-0.5 rounded font-medium">
-                {spec}
-              </span>
-            ))}
-          </div>
-
-          {/* OPD Fee */}
-          {hospital.opdCharge > 0 && (
-            <div className="mb-2.5 md:mb-3.5 flex items-center justify-between border-t border-border/50 pt-2 md:pt-2.5">
-              <span className="text-[9px] md:text-[10px] font-bold text-muted-foreground uppercase tracking-widest">OPD</span>
-              <span className="text-sm md:text-base font-black text-emerald-600 dark:text-emerald-400">₹{hospital.opdCharge}</span>
-            </div>
+        {/* Open Now + Hours */}
+        <div className={cn('flex items-center gap-2 rounded-lg px-2 py-1', isClosed ? 'bg-red-50' : 'bg-emerald-50')}>
+          <Clock className={cn('h-3.5 w-3.5 shrink-0', isClosed ? 'text-red-500' : 'text-emerald-600')} />
+          <span className={cn('shrink-0 text-[11px] font-extrabold', isClosed ? 'text-red-600' : 'text-emerald-600')}>
+            {isClosed ? 'Closed' : 'Open Now'}
+          </span>
+          {hospital.hours && (
+            <>
+              <span className={cn('h-3 w-px shrink-0', isClosed ? 'bg-red-200' : 'bg-emerald-200')} />
+              <span className="truncate text-[11px] font-semibold text-foreground">{hospital.hours}</span>
+            </>
           )}
         </div>
 
-        {/* Action Button */}
-        <div className="mt-auto">
-          <Link to={`/hospital-details?id=${hospital.id}`}>
-            <Button variant="default" size="sm" className="w-full h-8 md:h-9 text-[10px] md:text-xs font-bold shadow-sm hover:shadow-md transition-all group/btn">
-              View Hospital <ArrowRight className="ml-1 h-3 w-3 md:h-3.5 md:w-3.5 transition-transform group-hover/btn:translate-x-1" />
-            </Button>
-          </Link>
+        {/* Ambulance | Branches (defaults dikhte hain agar set na ho) */}
+        <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 text-[11px] font-bold',
+              hasAmbulance ? 'text-foreground' : 'text-muted-foreground',
+            )}
+          >
+            <Ambulance className={cn('h-4 w-4', hasAmbulance ? 'text-red-500' : 'text-muted-foreground')} />
+            {hasAmbulance ? 'Ambulance' : 'No Ambulance'}
+          </span>
+          <span className="h-4 w-px bg-border" />
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-foreground">
+            <Building2 className="h-4 w-4 text-primary" /> {branchCount} {branchCount === 1 ? 'Branch' : 'Branches'}
+          </span>
         </div>
+
+        {/* Specialties */}
+        {specialties.length > 0 && (
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
+              <Stethoscope className="h-3.5 w-3.5 text-primary" />
+              <span className="text-[11px] font-bold text-foreground">Specialties</span>
+            </div>
+            <div className="flex flex-nowrap gap-1 overflow-hidden">
+              {specialties.slice(0, 3).map((s) => (
+                <span
+                  key={s}
+                  className="shrink-0 whitespace-nowrap rounded-full border border-primary/15 bg-primary/5 px-2 py-0.5 text-[9px] font-semibold text-primary"
+                >
+                  {s}
+                </span>
+              ))}
+              {specialties.length > 3 && (
+                <span className="shrink-0 whitespace-nowrap rounded-full border border-primary/15 bg-primary/5 px-2 py-0.5 text-[9px] font-semibold text-primary">
+                  +{specialties.length - 3} More
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* OPD Consultation Fee (default "On Request" agar user ne set na kiya ho) */}
+        <div className="flex items-center gap-2 rounded-lg bg-muted/60 px-2 py-1">
+          <span
+            className={cn(
+              'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
+              hasOpd ? 'bg-primary text-primary-foreground' : 'bg-muted-foreground/20 text-muted-foreground',
+            )}
+          >
+            ₹
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">
+              OPD Consultation Fee
+            </p>
+            <p className="text-sm font-black text-foreground">{hasOpd ? `₹${hospital.opdCharge}` : 'On Request'}</p>
+          </div>
+          <span className="shrink-0 text-right text-[9px] font-medium leading-tight text-muted-foreground">
+            {hasOpd ? (
+              <>
+                Fee subject to
+                <br />
+                confirmation
+              </>
+            ) : (
+              <>
+                Contact
+                <br />
+                hospital
+              </>
+            )}
+          </span>
+        </div>
+
+        {/* Single Action Button */}
+        <Link to={detailUrl} className="mt-auto block pt-0.5">
+          <Button className="group/btn h-8 w-full rounded-lg text-[11px] font-bold">
+            <CalendarDays className="mr-1.5 h-4 w-4" />
+            View Hospital
+            <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
+          </Button>
+        </Link>
       </div>
     </div>
   );

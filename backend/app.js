@@ -23,10 +23,13 @@ app.use(cors({
     if (!origin) return callback(null, true);
     
     // Check if origin is in allowed list OR is a vercel preview/subdomain
+    // Also allow any local / private-network origin (localhost, 127.0.0.1, LAN IPs)
+    const isLocalNetwork = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/.test(origin);
     const isAllowed = allowedOrigins.indexOf(origin) !== -1 || 
                      origin.endsWith(".vercel.app") || 
                      origin.includes("localhost") ||
-                     origin.includes("clinoza.in");
+                     origin.includes("clinoza.in") ||
+                     isLocalNetwork;
 
     if (isAllowed) {
       return callback(null, true);

@@ -217,9 +217,16 @@ exports.updateAppointmentStatus = async (req, res) => {
         // Passing hospitalLogo from populated hospitalId
         notificationDetails.hospitalLogo = appointment.hospitalId?.hospitalLogo;
 
+        // Send the PDF to the email the user entered, or fall back to their login email
+        let recipientEmail = appointment.patientEmail;
+        if (!recipientEmail && appointment.patientId) {
+          const patientUser = await User.findById(appointment.patientId).select("email");
+          recipientEmail = patientUser?.email;
+        }
+
         // Task 10: Return clear status. We await here to ensure we know the result.
         // If deliverability is a priority, awaiting ensures the hospital knows if it went through.
-        const mailResult = await sendAppointmentEmail(appointment.patientEmail, notificationDetails, true, status === "Confirmed");
+        const mailResult = await sendAppointmentEmail(recipientEmail, notificationDetails, true, status === "Confirmed");
         
         return res.json({ 
           msg: `Status updated to ${status}.`, 

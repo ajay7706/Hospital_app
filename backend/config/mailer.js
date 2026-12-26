@@ -4,6 +4,7 @@ const { PassThrough } = require("stream");
 const QRCode = require('qrcode');
 const { cloudinary } = require("./cloudinary");
 const twilio = require("twilio");
+const nodemailer = require("nodemailer");
 
 // Validation of environment variables
 const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
@@ -18,6 +19,21 @@ if (!SENDGRID_API_KEY) {
 
 if (!SENDER_EMAIL) {
   console.error("❌ SENDER_EMAIL/SENDGRID_SENDER_EMAIL is missing in environment variables.");
+}
+
+// Gmail SMTP (nodemailer) - preferred transport so confirmation emails actually deliver
+const EMAIL_USER = process.env.EMAIL_USER;
+const EMAIL_PASS = (process.env.EMAIL_PASS || "").replace(/["'\s]/g, "");
+
+let mailTransporter = null;
+if (EMAIL_USER && EMAIL_PASS) {
+  mailTransporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: { user: EMAIL_USER, pass: EMAIL_PASS },
+  });
+  console.log("✅ Gmail SMTP initialized");
+} else {
+  console.warn("⚠️ EMAIL_USER/EMAIL_PASS missing. Gmail SMTP disabled.");
 }
 
 // Twilio Setup
@@ -309,11 +325,15 @@ The ${bookingDetails.hospitalName} Team`;
       </div>
     `;
 
+    const fromName = bookingDetails.hospitalName || "Clinoza HealthCare";
+    const fromEmail = EMAIL_USER || SENDER_EMAIL;
+
+    // SendGrid payload (kept as fallback)
     const msg = {
       to: patientEmail,
       from: {
         email: SENDER_EMAIL,
-        name: bookingDetails.hospitalName || "Clinoza HealthCare"
+        name: fromName
       },
       subject: emailSubject,
       text: plainTextBody,
@@ -321,16 +341,44 @@ The ${bookingDetails.hospitalName} Team`;
       attachments: attachments,
     };
 
-    if (!SENDGRID_API_KEY) {
-       console.warn("⚠️ SendGrid API Key missing. Email skipped.");
-       return { status: "Email Pending" };
+    // Nodemailer (Gmail SMTP) needs the raw Buffer for the PDF attachment
+    const mailOptions = {
+      from: `"${fromName}" <${fromEmail}>`,
+      to: patientEmail,
+      subject: emailSubject,
+      text: plainTextBody,
+      html: htmlBody,
+      attachments: pdfBuffer
+        ? [{ filename: "Appointment_Slip.pdf", content: pdfBuffer, contentType: "application/pdf" }]
+        : [],
+    };
+
+    let emailSent = false;
+
+    // 1) Prefer Gmail SMTP (nodemailer) - delivers reliably to any inbox
+    if (mailTransporter) {
+      try {
+        await mailTransporter.sendMail(mailOptions);
+        console.log(`✅ Email sent to ${patientEmail} via Gmail SMTP`);
+        emailSent = true;
+      } catch (error) {
+        console.error("❌ Gmail SMTP Error:", error.message);
+      }
     }
 
-    try {
-      await sgMail.send(msg);
-      console.log(`✅ Email sent to ${patientEmail} via SendGrid`);
-    } catch (error) {
-      console.error("❌ SendGrid Email Error:", error.response ? error.response.body : error.message);
+    // 2) Fallback to SendGrid if SMTP is unavailable/failed
+    if (!emailSent && SENDGRID_API_KEY) {
+      try {
+        await sgMail.send(msg);
+        console.log(`✅ Email sent to ${patientEmail} via SendGrid`);
+        emailSent = true;
+      } catch (error) {
+        console.error("❌ SendGrid Email Error:", error.response ? error.response.body : error.message);
+      }
+    }
+
+    if (!emailSent) {
+      console.warn("⚠️ Email could not be sent via any transport (Gmail SMTP / SendGrid).");
       return { status: "Email Pending" };
     }
 

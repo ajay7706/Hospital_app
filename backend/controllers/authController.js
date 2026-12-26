@@ -1,5 +1,6 @@
 const User = require("../models/Users");
 const Hospital = require("../models/Hospital");
+const Doctor = require("../models/Doctor");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const adminCreds = require("../config/adminCredentials");
@@ -103,7 +104,8 @@ exports.signup = async (req, res) => {
         role: user.role,
         hospitalAdded: user.hospitalAdded,
         hospitalId: user.hospitalId,
-        branchId: user.branchId
+        branchId: user.branchId,
+        image: user.image || ""
       },
       msg: "Signup successful",
     });
@@ -216,6 +218,13 @@ exports.login = async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    // For doctors, fall back to the image saved on their Doctor profile
+    let profileImage = user.image || "";
+    if (!profileImage && user.role === "doctor") {
+      const doctorProfile = await Doctor.findOne({ userId: user._id }).select("image");
+      profileImage = doctorProfile?.image || "";
+    }
+
     res.json({
       token,
       user: {
@@ -225,12 +234,60 @@ exports.login = async (req, res) => {
         role: user.role,
         hospitalAdded: user.hospitalAdded,
         hospitalId: user.hospitalId,
-        branchId: user.branchId
+        branchId: user.branchId,
+        image: profileImage
       },
       msg: "Login successful",
     });
   } catch (err) {
     console.error("Login error:", err);
     res.status(500).json({ msg: "Server error during login", error: err.message });
+  }
+};
+
+// UPDATE OWN PROFILE (name and/or image)
+exports.updateProfile = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId || userId === "admin-id") {
+      return res.status(403).json({ msg: "Not authorized" });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ msg: "User not found" });
+
+    if (typeof req.body.name === "string" && req.body.name.trim()) {
+      user.name = req.body.name.trim();
+    }
+
+    // Image can arrive either as an uploaded file (multipart) or a URL string
+    const newImage = req.file ? req.file.path : req.body.image;
+    if (newImage) {
+      user.image = newImage;
+    }
+
+    await user.save();
+
+    // Keep the doctor's own profile image in sync so it is never another user's
+    if (user.role === "doctor" && newImage) {
+      await Doctor.findOneAndUpdate({ userId: user._id }, { image: newImage });
+    }
+
+    res.json({
+      msg: "Profile updated",
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        hospitalAdded: user.hospitalAdded,
+        hospitalId: user.hospitalId,
+        branchId: user.branchId,
+        image: user.image || ""
+      },
+    });
+  } catch (err) {
+    console.error("Update profile error:", err);
+    res.status(500).json({ msg: "Server error", error: err.message });
   }
 };
