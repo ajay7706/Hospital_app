@@ -51,8 +51,8 @@ export const FeaturedHospitals = () => {
               Featured Hospitals
             </h2>
           </div>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6">
+            {Array.from({ length: 5 }).map((_, index) => (
               <div key={index} className="h-72 w-full animate-pulse rounded-xl bg-muted" />
             ))}
           </div>
@@ -86,9 +86,9 @@ export const FeaturedHospitals = () => {
         </div>
 
         {/* Hospital Cards Grid */}
-        <div className="grid gap-3 sm:gap-6 grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-6">
           {hospitals.length > 0 ? (
-            hospitals.slice(0, 4).map((hospital, index) => {
+            hospitals.slice(0, 5).map((hospital, index) => {
               const rating = hospital.rating || 0;
               return (
                 <motion.div

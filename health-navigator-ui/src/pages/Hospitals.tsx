@@ -142,7 +142,7 @@ const Hospitals = () => {
 
         {/* Loading State */}
         {loading && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="h-52 w-full animate-pulse rounded-xl bg-muted" />
             ))}
@@ -151,7 +151,7 @@ const Hospitals = () => {
 
         {/* Hospital Cards */}
         {!loading && hospitals.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
             {hospitals.map((hospital, index) => (
               <motion.div
                 key={hospital.id || index}
