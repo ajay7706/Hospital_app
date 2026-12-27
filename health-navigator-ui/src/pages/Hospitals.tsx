@@ -105,13 +105,13 @@ const Hospitals = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
       <SEO 
         title="Find Hospitals Near You – Clinoza" 
         description="Search top hospitals near you and access healthcare services easily with Clinoza. Quick, easy, and reliable." 
       />
       <Navbar />
-      <main className="container mx-auto px-4 py-10 md:py-16">
+      <main className="container mx-auto flex-1 px-4 py-10 md:py-16">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

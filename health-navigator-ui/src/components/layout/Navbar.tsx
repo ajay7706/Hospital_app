@@ -146,12 +146,12 @@ export const Navbar = () => {
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden items-center gap-4 md:flex">
+          <div className="hidden items-center gap-2 md:flex lg:gap-4">
             {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
-                className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground ${
+                className={`whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground lg:px-3 ${
                   location.pathname === link.path
                     ? 'text-primary'
                     : 'text-muted-foreground'
@@ -160,7 +160,7 @@ export const Navbar = () => {
                 {link.name}
               </Link>
             ))}
-            <form onSubmit={handleSearch} className="ml-4">
+            <form onSubmit={handleSearch} className="ml-2 hidden lg:ml-4 lg:block">
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
@@ -176,7 +176,7 @@ export const Navbar = () => {
           </div>
 
           {/* Auth Buttons / Profile */}
-          <div className="hidden items-center gap-4 md:flex">
+          <div className="hidden items-center gap-2 md:flex lg:gap-4">
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -267,10 +267,10 @@ export const Navbar = () => {
             ) : (
               <>
                 <Link to="/login">
-                  <Button variant="outline" size="default">Login</Button>
+                  <Button variant="outline" size="default" className="whitespace-nowrap">Login</Button>
                 </Link>
                 <Link to="/signup">
-                  <Button variant="cta" size="default">Sign Up</Button>
+                  <Button variant="cta" size="default" className="whitespace-nowrap">Sign Up</Button>
                 </Link>
               </>
             )}

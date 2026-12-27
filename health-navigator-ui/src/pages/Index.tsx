@@ -40,13 +40,13 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="flex min-h-screen flex-col bg-background">
       <SEO 
         title="Clinoza – Smart Healthcare Platform" 
         description="Find hospitals and manage healthcare services easily with Clinoza. Fast, secure, and simple platform for better care." 
       />
       <Navbar />
-      <main>
+      <main className="flex-1">
         <HeroSection />
         
         <section className="py-20 bg-muted/30">
@@ -63,7 +63,7 @@ const Index = () => {
               </Link>
             </div>
             
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-8">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-8">
               {loading ? (
                 // Skeleton Loaders
                 Array.from({ length: 4 }).map((_, i) => (
