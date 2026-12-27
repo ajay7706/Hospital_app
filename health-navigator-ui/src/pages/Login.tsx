@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -33,6 +33,8 @@ const Login = () => {
   const isAdminParam = searchParams.get('role') === 'admin';
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // Agar user pehle se logged in hai to login page na dikhe, seedha home page par chala jaye
+  const [alreadyLoggedIn] = useState(() => !!localStorage.getItem('user'));
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -90,26 +92,26 @@ const Login = () => {
       setTimeout(() => {
         const redirect = searchParams.get('redirect');
         if (redirect) {
-          navigate(redirect);
+          navigate(redirect, { replace: true });
           return;
         }
 
         if (result.user?.role === 'admin') {
-          navigate('/admin-dashboard');
+          navigate('/admin-dashboard', { replace: true });
         } else if (result.user?.role === 'hospital') {
           if (result.user?.hospitalAdded) {
-            navigate('/hospital-dashboard');
+            navigate('/hospital-dashboard', { replace: true });
           } else {
-            navigate('/hospital-setup');
+            navigate('/hospital-setup', { replace: true });
           }
         } else if (result.user?.role === 'patient' || result.user?.role === 'user') {
-          navigate('/patient-dashboard');
+          navigate('/patient-dashboard', { replace: true });
         } else if (result.user?.role === 'branch') {
-          navigate('/branch-dashboard');
+          navigate('/branch-dashboard', { replace: true });
         } else if (result.user?.role === 'doctor') {
-          navigate('/doctor-dashboard');
+          navigate('/doctor-dashboard', { replace: true });
         } else {
-          navigate('/');
+          navigate('/', { replace: true });
         }
       }, 1000);
     } catch (err) {
@@ -122,6 +124,9 @@ const Login = () => {
       setIsLoading(false);
     }
   };
+
+  // Logged in user ko login page nahi dikhta — home page par redirect kar dete hain
+  if (alreadyLoggedIn) return <Navigate to="/" replace />;
 
   return (
     <div className="flex min-h-screen bg-background">

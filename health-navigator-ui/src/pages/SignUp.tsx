@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -45,6 +45,8 @@ const SignUp = () => {
   const [otp, setOtp] = useState('');
   const [pendingData, setPendingData] = useState<SignUpFormValues | null>(null);
   const [timer, setTimer] = useState(120);
+  // Agar user pehle se logged in hai to signup page na dikhe, seedha home page par chala jaye
+  const [alreadyLoggedIn] = useState(() => !!localStorage.getItem('user'));
 
   const form = useForm<SignUpFormValues>({
     resolver: zodResolver(signUpSchema),
@@ -142,7 +144,7 @@ const SignUp = () => {
       });
 
       setTimeout(() => {
-        navigate(selectedRole === 'hospital' ? '/hospital-setup' : '/login');
+        navigate(selectedRole === 'hospital' ? '/hospital-setup' : '/login', { replace: true });
       }, 1000);
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
@@ -183,7 +185,7 @@ const SignUp = () => {
       });
 
       setTimeout(() => {
-        navigate(selectedRole === 'hospital' ? '/hospital-setup' : '/login');
+        navigate(selectedRole === 'hospital' ? '/hospital-setup' : '/login', { replace: true });
       }, 1000);
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
@@ -196,6 +198,9 @@ const SignUp = () => {
     // await onSendOtp(data); // Commented out OTP step
     await onSubmitDirect(data);
   };
+
+  // Logged in user ko signup page nahi dikhta — home page par redirect kar dete hain
+  if (alreadyLoggedIn) return <Navigate to="/" replace />;
 
   return (
     <div className="flex min-h-screen bg-background">
