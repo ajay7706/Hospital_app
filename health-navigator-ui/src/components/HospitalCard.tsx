@@ -47,7 +47,48 @@ export const HospitalCard = ({ hospital }: HospitalCardProps) => {
   const hasOpd = Number(hospital.opdCharge) > 0;
 
   return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg">
+    <>
+      {/* ===== Normal phone (below md): simple card =====
+          Sirf image + hospital name + location + OPD charge + View Hospital button */}
+      <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:shadow-lg md:hidden">
+        <Link to={detailUrl} className="relative block h-36 w-full shrink-0 overflow-hidden">
+          <img
+            src={hospital.image || '/assets/hospital-1.jpg'}
+            alt={hospital.name}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          {/* Rating Badge */}
+          <span className="absolute right-2 top-2 z-10 inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-foreground shadow-sm">
+            <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {hospital.rating}
+          </span>
+        </Link>
+
+        <div className="flex flex-1 flex-col gap-1.5 p-3">
+          <h3 className="line-clamp-2 text-sm font-extrabold leading-snug text-foreground">
+            {hospital.name}
+          </h3>
+
+          <div className="flex items-center gap-1 text-[11px] font-medium text-foreground/80">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" />
+            <span className="truncate">{hospital.location}</span>
+          </div>
+
+          <div className="inline-flex w-fit items-center gap-1 rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5">
+            <span className="text-[9px] font-bold uppercase tracking-tight text-emerald-600">OPD:</span>
+            <span className="text-xs font-black text-emerald-700">
+              {hasOpd ? `₹${hospital.opdCharge}` : '₹0'}
+            </span>
+          </div>
+
+          <Link to={detailUrl} className="mt-auto block pt-1">
+            <Button className="h-8 w-full rounded-lg text-[11px] font-bold">View Hospital</Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* ===== Desktop-mode mobile / tablet / laptop (md and up): full card ===== */}
+      <div className="group hidden h-full flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg md:flex">
       {/* Image Section */}
       <Link to={detailUrl} className="relative block h-28 w-full shrink-0 overflow-hidden sm:h-32">
         <img
@@ -188,6 +229,7 @@ export const HospitalCard = ({ hospital }: HospitalCardProps) => {
           </Button>
         </Link>
       </div>
-    </div>
+      </div>
+    </>
   );
 };

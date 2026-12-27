@@ -22,8 +22,8 @@ const Index = () => {
     const fetchHospitals = async () => {
       try {
         const data = await api.getHospitals();
-        // Show top 4 as featured
-        setFeaturedHospitals(data.slice(0, 4));
+        // Featured section me sirf 5 cards dikhte hain, baaki saare hospitals page par
+        setFeaturedHospitals(data.slice(0, 5));
       } catch (err) {
         console.error("Failed to fetch featured hospitals:", err);
       } finally {
@@ -63,10 +63,10 @@ const Index = () => {
               </Link>
             </div>
             
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-8">
+            <div className="grid grid-cols-2 gap-3 sm:gap-8 md:grid-cols-3 lg:grid-cols-5 lg:gap-4">
               {loading ? (
                 // Skeleton Loaders
-                Array.from({ length: 4 }).map((_, i) => (
+                Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="animate-pulse flex flex-col h-full rounded-xl border border-border overflow-hidden">
                     <div className="h-32 sm:h-48 bg-muted" />
                     <div className="p-3 sm:p-5 flex-1 space-y-3">
@@ -90,7 +90,40 @@ const Index = () => {
                     transition={{ delay: i * 0.1 }}
                   >
                     <Link to={`/hospital-details?id=${h.id || h._id}`}>
-                      <Card className="group overflow-hidden border-border bg-card hover:shadow-xl transition-all duration-300 h-full flex flex-col">
+                      {/* Normal phone (below md): simple card — image, name, location, OPD, View Hospital */}
+                      <Card className="group flex flex-col overflow-hidden rounded-xl border-border bg-card md:hidden">
+                        <div className="relative h-36 shrink-0 overflow-hidden">
+                          <img
+                            src={getHospitalImage(h)}
+                            alt={h.name || h.hospitalName}
+                            loading="lazy"
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                          <div className="absolute right-2 top-2 flex items-center gap-1 rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-bold shadow-sm backdrop-blur-sm">
+                            <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                            {h.rating || "4.5"}
+                          </div>
+                        </div>
+                        <div className="flex flex-1 flex-col gap-1.5 p-3">
+                          <h3 className="line-clamp-2 text-sm font-extrabold leading-snug transition-colors group-hover:text-primary">
+                            {h.name || h.hospitalName}
+                          </h3>
+                          <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <MapPin className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{h.location || h.city}</span>
+                          </div>
+                          <div className="inline-flex w-fit items-center gap-1 rounded-md border border-emerald-100 bg-emerald-50 px-2 py-0.5">
+                            <span className="text-[9px] font-bold uppercase tracking-tight text-emerald-600">OPD:</span>
+                            <span className="text-xs font-black text-emerald-700">₹{h.opdCharge || 0}</span>
+                          </div>
+                          <div className="mt-auto flex h-8 w-full items-center justify-center gap-1 rounded-lg bg-primary text-[11px] font-bold text-primary-foreground">
+                            View Hospital <ArrowRight className="h-3.5 w-3.5" />
+                          </div>
+                        </div>
+                      </Card>
+
+                      {/* Desktop-mode mobile / tablet / laptop (md and up): full card */}
+                      <Card className="group hidden h-full flex-col overflow-hidden border-border bg-card transition-all duration-300 hover:shadow-xl md:flex">
                         <div className="relative h-32 sm:h-48 overflow-hidden shrink-0">
                           <img 
                             src={getHospitalImage(h)} 
