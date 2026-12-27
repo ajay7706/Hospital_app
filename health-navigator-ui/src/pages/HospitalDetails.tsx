@@ -412,13 +412,12 @@ const HospitalDetails = () => {
                     <h2 className="mb-6 flex items-center gap-2 text-xl font-bold text-foreground">
                       <Building2 className="h-6 w-6 text-primary" /> Our Branches
                     </h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 sm:gap-6">
-                      {branches.slice(0, 10).map((branch: any) => (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                      {branches.map((branch: any) => (
                         <BranchCard 
                           key={branch._id} 
                           branch={branch} 
                           hospital={hospital} 
-                          onEmergencyClick={handleEmergencyClick} 
                         />
                       ))}
                     </div>
@@ -431,11 +430,11 @@ const HospitalDetails = () => {
                     <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-foreground">
                       <Activity className="h-5 w-5 text-primary" /> Doctors
                     </h2>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                       {doctors.map((doc: any) => {
                         return (
-                        <div key={doc._id} className="p-4 border rounded-xl flex items-center gap-4">
-                          <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-xl overflow-hidden">
+                        <div key={doc._id} className="p-4 border rounded-xl flex flex-col items-center gap-3 text-center">
+                          <div className="h-20 w-20 shrink-0 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-2xl overflow-hidden">
                             {doc.image ? <img src={doc.image.startsWith('http') ? doc.image : `${import.meta.env.VITE_API_BASE}/${doc.image}`} alt={doc.name} className="h-full w-full object-cover" /> : doc.name.charAt(0)}
                           </div>
                           <div>

@@ -251,10 +251,10 @@ const BranchDetails = () => {
                 {doctors.length > 0 && (
                   <div className="rounded-2xl border bg-card p-6 shadow-sm">
                     <h2 className="mb-4 text-lg font-bold flex items-center gap-2"><Activity className="h-5 w-5 text-primary" /> Our Doctors</h2>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                        {doctors.map((doc: any) => (
-                         <div key={doc._id} className="p-4 border rounded-xl flex items-center gap-4">
-                           <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary overflow-hidden">
+                         <div key={doc._id} className="p-4 border rounded-xl flex flex-col items-center gap-3 text-center">
+                           <div className="h-20 w-20 shrink-0 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-2xl overflow-hidden">
                              {doc.image ? <img src={doc.image.startsWith('http') ? doc.image : `${API_BASE}/${doc.image}`} className="h-full w-full object-cover" /> : doc.name.charAt(0)}
                            </div>
                            <div>
